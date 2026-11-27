@@ -81,3 +81,21 @@ Across the 15 configurations, interleaved exploration achieved lower average goo
 Updated the experimental analysis to use the new results and generated a comparison graph for the 500-transmission congestion interval, illustrating how the relative performance of the two strategies changes with exploration sample size.
 
 Completed the midterm project update, documenting POTU's implementation, experimental methodology, results, limitations, and potential future improvements. The report also establishes a foundation for the final project report and presentation.
+
+## Entry 7 - Evaluation Under Different Packet-Loss Profiles - Late November
+
+Extended the experimental evaluation to investigate POTU's performance under different relationships between packet size and packet-loss probability. Previous randomized experiments assumed that packet-loss probability increased with packet size, which may not accurately represent all network paths.
+
+Implemented functionality to generate four types of packet-loss profiles: increasing, constant, decreasing, and non-monotonic. Each set of profiles is derived from the same randomly generated increasing loss profile, maintaining the same average loss probability across candidate packet sizes while varying the relationship between packet size and packet loss.
+
+Implemented an experimental framework to evaluate POTU using 100 and 1,000 exploration samples per candidate packet size. In addition to steady-state and overall goodput improvements, the framework records theoretical optimal packet sizes, selected packet sizes, goodput regret, and unnecessary switching away from the maximum packet size.
+
+Conducted preliminary experiments using one generated set of loss profiles. With 100 exploration samples per candidate, POTU selected the theoretical optimal packet size in one of the four scenarios. Increasing the number of samples to 1,000 resulted in POTU selecting the theoretical optimal packet size in all four scenarios.
+
+During preliminary testing, positive goodput improvements were observed in some scenarios where improvements in expected goodput were theoretically impossible. This was attributed to randomness in the simulation, as POTU and the baseline may experience different observed packet-loss rates despite being subject to the same underlying loss probability.
+
+To address this, theoretical steady-state and overall goodput improvements were calculated in addition to the observed improvements. The theoretical overall goodput calculation accounts for the expected number of delivered bits and the time spent transmitting packets during both exploration and steady state.
+
+The preliminary results demonstrated that POTU can improve goodput under both increasing and non-monotonic loss profiles. However, exploration can reduce overall goodput under constant and decreasing loss profiles, even when POTU correctly determines that the maximum packet size is optimal.
+
+The next stage of the evaluation will involve conducting experiments across 1,000 generated sets of loss profiles, collecting summary statistics, and generating visualizations.

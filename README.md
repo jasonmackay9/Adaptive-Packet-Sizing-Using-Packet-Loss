@@ -27,14 +27,20 @@ Adaptive-Packet-Sizing-Using-Packet-Loss/
 │   └── test_potu.py
 ├── experiments/
 │   ├── results/
-│   │   ├── random_profiles.csv
+│   │   └── random_profiles.csv
 │   ├── figures/
 │   │   ├── exploration_regret.png
-│   │   ├── exploration_goodput.png
-│   │   └── random_profiles_histogram.png
+│   │   ├── expected_goodput.png
+│   │   ├── random_profiles_histogram.png
+│   │   ├── loss_profile_overall_improvement.png
+│   │   ├── loss_thresholds.png
+│   │   └── exploration_overhead.png
 │   ├── plot_exploration.py
 │   ├── random_profiles.py
-│   └── plot_goodput.py
+│   ├── plot_goodput.py
+│   ├── loss_profiles.py
+│   ├── plot_loss_thresholds.py
+│   └── exploration_overhead.py
 ├── .gitignore
 ├── PROJECT_LOG.md
 └── README.md
@@ -55,7 +61,7 @@ The `.vscode/` directory contains workspace-specific VS Code settings, while `.g
 
 ### Experimental Results and Visualizations
 
-The `experiments/` directory contains Python scripts used to conduct additional experiments and generate figures for the project's evaluation. These include theoretical expected-goodput comparisons, experiments using randomly generated packet-loss profiles, and comparisons of sequential and interleaved exploration strategies.
+The `experiments/` directory contains Python scripts used to conduct additional experiments and generate figures for the project's evaluation. These include theoretical expected-goodput comparisons, experiments using randomly generated packet-loss profiles, comparisons of sequential and interleaved exploration strategies, evaluations under different relationships between packet size and packet loss, theoretical packet-size threshold analysis, and exploration overhead analysis.
 
 The `results/` subdirectory stores experimental data in CSV format, while the `figures/` subdirectory contains generated plots used in the midterm project update and future project deliverables.
 
@@ -106,7 +112,7 @@ python -m unittest discover -s Simulation -p "test_*.py"
 
 Depending on your Python installation, you may need to use `py` instead of `python` on Windows.
 
-## Preliminary Results
+## Experimental Results
 
 In the initial experiment, POTU achieved an average steady-state goodput improvement of approximately **1.98%** and an average overall improvement of approximately **1.97%** compared with the fixed maximum-size baseline.
 
@@ -122,7 +128,15 @@ Sequential and interleaved exploration strategies were compared under congestion
 
 To investigate adaptation to changing network conditions, a controlled path-change experiment was conducted across 1,000 random seeds. Following a change in packet-loss probabilities, POTU selected a smaller packet size in **987 of 1,000 trials (98.7%)** and selected the theoretical goodput-optimal size of 1300 bytes in **680 trials (68.0%)**.
 
-These results are preliminary and depend on the simulated network conditions.
+Further experiments evaluated POTU under increasing, constant, decreasing, and non-monotonic packet-loss profiles. Across 24,000 trials, POTU achieved positive mean theoretical overall goodput improvements under increasing and non-monotonic loss profiles, while constant and decreasing loss profiles resulted in negative mean theoretical overall improvements.
+
+Using 500 exploration samples per candidate packet size, POTU achieved mean theoretical overall goodput improvements of approximately 0.93% and 0.45% under increasing and non-monotonic loss profiles, respectively. Increasing exploration beyond 500 samples provided negligible additional overall improvement under increasing loss profiles and reduced overall improvement under non-monotonic loss profiles.
+
+A theoretical analysis was also conducted to determine the minimum potentially beneficial packet size based on the path MTU, packet overhead, baseline packet-loss probability, and required goodput improvement. This establishes a theoretical lower bound that could be used to restrict the range of packet sizes explored by POTU.
+
+Finally, exploration overhead was investigated by calculating theoretical overall goodput for different numbers of post-exploration transmissions under a fixed loss profile. The results demonstrated that larger exploration sample sizes require more subsequent packet transmissions to compensate for exploration overhead, assuming optimal packet-size selection.
+
+These results depend on the simulated network conditions and demonstrate both the potential benefits and limitations of adaptive packet sizing using packet-loss observations.
 
 ## Simulation Scope
 

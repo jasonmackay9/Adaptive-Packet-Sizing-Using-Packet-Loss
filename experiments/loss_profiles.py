@@ -1,7 +1,7 @@
 from pathlib import Path
+import matplotlib.pyplot as plt
 import sys
 import random
-import csv
 import statistics
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -12,7 +12,7 @@ from run_simulation import generate_loss_probabilities, run_experiment
 
 PACKET_SIZES = [1200, 1300, 1400, 1492, 1500]
 NUM_PROFILES = 1000
-SAMPLE_SIZES = [100, 1000]
+SAMPLE_SIZES = [50, 100, 250, 500, 750, 1000]
 NUM_PACKETS = 10_000
 BANDWIDTH = 10_000_000
 OVERHEAD = 50
@@ -156,21 +156,196 @@ def evaluate_loss_profiles(num_profiles):
 
     return results
 
-if __name__ == "__main__":
-    results = evaluate_loss_profiles(num_profiles = 1)
+def calculate_confidence_interval(values):
+    if len(values) < 2:
+        return None, None
 
-    for result in results:
-        print(
-            f"\n{result['profile_type'].upper()}, "
-            f"{result['sample_size']} samples"
+    mean = statistics.mean(values)
+    standard_deviation = statistics.stdev(values)
+    standard_error = standard_deviation / len(values)**0.5
+
+    margin_of_error = 1.96 * standard_error
+
+    return (
+        mean - margin_of_error,
+        mean + margin_of_error
+    )
+
+def summarize_loss_profiles(results):
+    summaries = []
+
+    profile_types = [
+        "increasing",
+        "constant",
+        "decreasing",
+        "non_monotonic"
+    ]
+
+    for profile_type in profile_types:
+        for sample_size in SAMPLE_SIZES:
+            group = [
+                result for result in results
+                if result["profile_type"] == profile_type
+                and result["sample_size"] == sample_size
+            ]
+
+            num_trials = len(group)
+
+            baseline_optimal_trials = [
+                result for result in group
+                if result["optimal_size"] == 1500
+            ]
+
+            num_baseline_optimal = len(baseline_optimal_trials)
+
+            overall_ci_lower, overall_ci_upper = calculate_confidence_interval([
+                result["overall_improvement"]
+                for result in group
+            ])
+
+            theoretical_overall_ci_lower, theoretical_overall_ci_upper = calculate_confidence_interval([
+                result["theoretical_overall_improvement"]
+                for result in group
+            ])
+
+            summaries.append({
+                "profile_type": profile_type,
+                "sample_size": sample_size,
+                "num_trials": num_trials,
+                "mean_steady_state_improvement": statistics.mean(
+                    result["steady_state_improvement"]
+                    for result in group
+                ),
+                "mean_theoretical_steady_state_improvement": statistics.mean(
+                    result["theoretical_steady_state_improvement"]
+                    for result in group
+                ),
+                "mean_overall_improvement": statistics.mean(
+                    result["overall_improvement"]
+                    for result in group
+                ),
+                "mean_theoretical_overall_improvement": statistics.mean(
+                    result["theoretical_overall_improvement"]
+                    for result in group
+                ),
+                "optimal_selection_rate": (
+                    sum(result["optimal_selection"] for result in group)
+                    / num_trials
+                ) * 100,
+                "num_baseline_optimal": num_baseline_optimal,
+                "unnecessary_switch_rate": (
+                    sum(result["unnecessary_switch"] for result in baseline_optimal_trials)
+                    / num_baseline_optimal
+                ) * 100 if num_baseline_optimal > 0 else None,
+                "mean_regret": statistics.mean(
+                    result["regret"] for result in group
+                ),
+                "positive_theoretical_overall_improvement_rate": (
+                    sum(
+                        result["theoretical_overall_improvement"] > 0
+                        for result in group
+                    ) / num_trials
+                ) * 100,
+                "detrimental_selection_rate": (
+                    sum(
+                        result["theoretical_steady_state_improvement"] < 0
+                        for result in group
+                    ) / num_trials
+                ) * 100,
+                "overall_ci_lower": overall_ci_lower,
+                "overall_ci_upper": overall_ci_upper,
+                "theoretical_overall_ci_lower": theoretical_overall_ci_lower,
+                "theoretical_overall_ci_upper": theoretical_overall_ci_upper
+            })
+
+    return summaries
+
+def plot_loss_profile_metric(summaries, metric, title, ylabel, filename, scale = 1):
+    profile_types = {
+        "increasing": "Increasing",
+        "constant": "Constant",
+        "decreasing": "Decreasing",
+        "non_monotonic": "Non-monotonic"
+    }
+
+    fig, ax = plt.subplots(figsize = (9, 5))
+
+    for profile_type, label in profile_types.items():
+        group = [
+            summary for summary in summaries
+            if summary["profile_type"] == profile_type
+        ]
+
+        group.sort(key = lambda summary: summary["sample_size"])
+
+        sample_sizes = [
+            summary["sample_size"]
+            for summary in group
+        ]
+
+        values = [
+            summary[metric] / scale
+            for summary in group
+        ]
+
+        ax.plot(
+            sample_sizes,
+            values,
+            marker = "o",
+            linewidth = 2,
+            label = label
         )
 
-        print(f"Selected size: {result['selected_size']} B")
-        print(f"Optimal size: {result['optimal_size']} B")
-        print(f"Regret: {result['regret'] / 1_000_000:.4f} Mbps")
-        print(f"Observed steady-state improvement: {result['steady_state_improvement']:.4f}%")
-        print(f"Theoretical steady-state improvement: {result['theoretical_steady_state_improvement']:.4f}%")
-        print(f"Observed overall improvement: {result['overall_improvement']:.4f}%")
-        print(f"Theoretical overall improvement: {result['theoretical_overall_improvement']:.4f}%")
+    ax.set_title(title)
+    ax.set_xlabel("Exploration samples per packet size")
+    ax.set_ylabel(ylabel)
+    ax.set_xticks(SAMPLE_SIZES)
+    ax.grid(True, alpha = 0.3)
+    ax.legend()
+
+    fig.tight_layout()
+
+    output_dir = Path(__file__).resolve().parent / "figures"
+    output_dir.mkdir(parents = True, exist_ok = True)
+
+    output_path = output_dir / filename
+    fig.savefig(output_path, dpi = 300)
+
+    print(f"Figure saved to: {output_path}")
+
+if __name__ == "__main__":
+    results = evaluate_loss_profiles(num_profiles = NUM_PROFILES)
+    summaries = summarize_loss_profiles(results)
+
+    for summary in summaries:
+        print(
+            f"\n{summary['profile_type'].upper()}, "
+            f"{summary['sample_size']} samples"
+        )
+
+        print(f"Mean observed steady-state improvement: {summary['mean_steady_state_improvement']:.4f}%")
+        print(f"Mean theoretical steady-state improvement: {summary['mean_theoretical_steady_state_improvement']:.4f}%")
+        print(f"Mean observed overall improvement: {summary['mean_overall_improvement']:.4f}%")
+        print(f"Mean theoretical overall improvement: {summary['mean_theoretical_overall_improvement']:.4f}%")
+        print(f"Optimal selection rate: {summary['optimal_selection_rate']:.2f}%")
+        print(f"Mean regret: {summary['mean_regret'] / 1_000_000:.4f} Mbps")
+        print(f"Detrimental selection rate: {summary['detrimental_selection_rate']:.2f}%")
+        print(f"Positive theoretical overall improvement rate: {summary['positive_theoretical_overall_improvement_rate']:.2f}%")
+
+        if summary["unnecessary_switch_rate"] is not None:
+            print(f"Unnecessary switch rate: {summary['unnecessary_switch_rate']:.2f}%")
+        else:
+            print("Unnecessary switch rate: N/A")
 
     print(f"\nTotal trials: {len(results)}")
+    print(f"Total configurations: {len(summaries)}")
+
+    plot_loss_profile_metric(
+    summaries = summaries,
+    metric = "mean_theoretical_overall_improvement",
+    title = "Overall Goodput Improvement by Loss Profile",
+    ylabel = "Mean theoretical overall improvement (%)",
+    filename = "loss_profile_overall_improvement.png"
+    )
+
+    plt.show()

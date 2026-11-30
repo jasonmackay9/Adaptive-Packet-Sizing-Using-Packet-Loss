@@ -99,3 +99,23 @@ To address this, theoretical steady-state and overall goodput improvements were 
 The preliminary results demonstrated that POTU can improve goodput under both increasing and non-monotonic loss profiles. However, exploration can reduce overall goodput under constant and decreasing loss profiles, even when POTU correctly determines that the maximum packet size is optimal.
 
 The next stage of the evaluation will involve conducting experiments across 1,000 generated sets of loss profiles, collecting summary statistics, and generating visualizations.
+
+## Entry 8 - Final Experimental Evaluation - Late November
+
+Completed the evaluation of POTU under increasing, constant, decreasing, and non-monotonic packet-loss profiles. The experiment used 1,000 generated sets of loss profiles and six exploration sample sizes (50, 100, 250, 500, 750, and 1,000 samples per candidate packet size), resulting in 24,000 trials across 24 experimental configurations.
+
+Under increasing loss profiles, POTU achieved a mean theoretical overall goodput improvement of approximately 0.93% using 500 exploration samples per candidate. Increasing the sample size beyond 500 provided negligible additional overall improvement.
+
+Under non-monotonic loss profiles, POTU achieved a mean theoretical overall goodput improvement of approximately 0.45% using either 250 or 500 exploration samples per candidate. Increasing exploration beyond 500 samples reduced overall goodput improvements due to the additional exploration overhead.
+
+Under constant and decreasing loss profiles, POTU did not achieve positive theoretical overall goodput improvements. Although increasing exploration generally reduced unnecessary switching away from the maximum packet size, the additional exploration overhead could outweigh the benefits of improved selection accuracy.
+
+These results suggest that 500 exploration samples per candidate packet size provide a reasonable balance between exploration overhead and selection accuracy under the evaluated network conditions.
+
+Also derived a theoretical lower bound for potentially beneficial packet sizes based on the path MTU, packet overhead, baseline packet-loss probability, and required goodput improvement. Generated a figure illustrating this relationship for MTUs of 1280, 1500, and 9000 bytes. This analysis provides a mathematical justification for restricting the range of packet sizes explored by POTU, although dynamic candidate selection has not been implemented.
+
+Investigated the relationship between exploration overhead and the number of packets transmitted following exploration. Using a fixed non-monotonic loss profile and assuming optimal packet-size selection, calculated theoretical overall goodput for different exploration sample sizes and numbers of post-exploration transmissions.
+
+The results demonstrated that increasing exploration sample size increases the number of subsequent packet transmissions required to compensate for exploration overhead. This suggests that POTU may be less beneficial for short-lived connections, even when a smaller packet size provides better steady-state goodput.
+
+Completed the experimental evaluation and generated the remaining figures for the final project report and presentation.

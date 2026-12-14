@@ -300,6 +300,7 @@ def plot_loss_profile_metric(summaries, metric, title, ylabel, filename, scale =
     ax.set_xlabel("Exploration samples per packet size")
     ax.set_ylabel(ylabel)
     ax.set_xticks(SAMPLE_SIZES)
+    ax.axhline(y = 0, color = "black", linestyle = "--", linewidth = 1, alpha = 0.7)
     ax.grid(True, alpha = 0.3)
     ax.legend()
 
